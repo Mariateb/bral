@@ -11,6 +11,18 @@ Chaque jour à l'heure choisie dans les Réglages, la tâche planifiée Windows 
 - notifie les offres au-dessus du seuil ;
 - rappelle les relances du jour.
 
+## Installer depuis le dépôt
+
+Le dépôt ne contient que le code. `bral.exe`, la clé d'API et les données de profil ne sont pas versionnés.
+
+1. Installez Go 1.27 ou plus récent :
+   ```
+   winget install GoLang.Go
+   ```
+2. Compilez (voir « Recompiler » plus bas). `bral.exe` est créé à la racine du dossier.
+3. Lancez `bral.exe`. Il crée lui-même `reglages.json` et un premier profil.
+4. Créez un compte RapidAPI et abonnez-vous au forfait gratuit « Basic » de JSearch. Collez votre clé dans Réglages, puis remplissez Profil.
+
 ## Organisation du dossier
 
 ```
