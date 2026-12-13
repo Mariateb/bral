@@ -102,12 +102,14 @@ func pageStats(w http.ResponseWriter, r *http.Request, c ctx) {
 		avg = fmtNote(sum / len(offers))
 	}
 	thisWeek := counts[11]
+	demand, demandBase := demandedSkills(offers)
 
 	render(w, c, "stats.html", map[string]any{
 		"Weeks": weeks, "MaxWeek": maxC, "Apps": len(apps), "ThisWeek": thisWeek,
 		"Answered": answered, "Rate": rate, "Interviews": interviews, "Delay": delay,
 		"Offers": len(offers), "Good": good, "Avg": avg, "ByStatus": byStatus,
 		"AppStatuses": []string{"postule", "relance", "entretien", "offre", "refus", "abandon"},
+		"Demand": demand, "DemandBase": demandBase,
 	})
 }
 

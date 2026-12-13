@@ -71,6 +71,15 @@ var funcs = template.FuncMap{
 		return s
 	},
 	"city": city,
+	"arrow": func(cur, key string, desc bool) string {
+		if cur != key {
+			return ""
+		}
+		if desc {
+			return " ↓"
+		}
+		return " ↑"
+	},
 	"join": strings.Join,
 	"add":  func(a, b int) int { return a + b },
 	"days": func(n int) string {
@@ -174,6 +183,7 @@ func newRouter() http.Handler {
 	m.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) { redirect(w, r, "/offres") })
 
 	m.HandleFunc("GET /offres", withProfile(pageOffers))
+	m.HandleFunc("POST /offres/lot", withProfile(actionBulkStatus))
 	m.HandleFunc("POST /collecter", withProfile(actionCollect))
 	m.HandleFunc("POST /renoter", withProfile(actionRescore))
 	m.HandleFunc("GET /offre/{id}", withProfile(pageOffer))
@@ -200,6 +210,7 @@ func newRouter() http.Handler {
 		redirect(w, r, "/reglages")
 	})
 	m.HandleFunc("GET /stats", withProfile(pageStats))
+	m.HandleFunc("POST /profil/competence", withProfile(actionAddSkill))
 	m.HandleFunc("POST /export/{type}", withProfile(exportCSV))
 
 	m.HandleFunc("GET /profil", withProfile(pageProfile))
@@ -246,8 +257,38 @@ func pageOffers(w http.ResponseWriter, r *http.Request, c ctx) {
 		}
 		list = append(list, o)
 	}
+	sortKey, desc := r.URL.Query().Get("tri"), r.URL.Query().Get("ordre") != "asc"
+	if _, ok := offerSorts[sortKey]; !ok {
+		sortKey, desc = "note", true
+	}
+	sortOfferList(list, sortKey, desc)
+	base := url.Values{"statut": {status}, "q": {r.URL.Query().Get("q")}}
+	if noteMin > 0 {
+		base.Set("note_min", strconv.FormatFloat(noteMin, 'f', -1, 64))
+	}
+	sortLinks := map[string]string{}
+	for k, def := range offerSorts {
+		v := url.Values{}
+		for kk, vv := range base {
+			v[kk] = vv
+		}
+		v.Set("tri", k)
+		ord := def
+		if k == sortKey {
+			ord = map[bool]string{true: "asc", false: "desc"}[desc]
+		}
+		v.Set("ordre", ord)
+		sortLinks[k] = "/offres?" + v.Encode()
+	}
+	here := url.Values{}
+	for kk, vv := range base {
+		here[kk] = vv
+	}
+	here.Set("tri", sortKey)
+	here.Set("ordre", map[bool]string{true: "desc", false: "asc"}[desc])
 	render(w, c, "offres.html", map[string]any{
 		"Offers": list, "Counts": counts, "Status": status, "NoteMin": noteMin, "Q": r.URL.Query().Get("q"),
+		"Sort": sortKey, "Desc": desc, "SortLinks": sortLinks, "Here": "/offres?" + here.Encode(),
 		"Statuses": OfferStatuses, "ActiveCount": counts["nouveau"] + counts["favori"], "Total": len(all),
 	})
 }

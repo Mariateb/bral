@@ -77,5 +77,6 @@ go build -ldflags "-H windowsgui -s -w" -o ..\bral.exe .
 
 - **Ajouter une offre depuis un lien** (Offres → Ajouter une offre) : la page est lue et le formulaire prérempli. Les données structurées des sites d'emploi (Hellowork, Welcome to the Jungle…) sont utilisées quand elles existent.
 - **Mail de relance** sur chaque candidature : texte modifiable, bouton « Ouvrir dans ma messagerie » et bouton « Copier ». Le modèle et la signature se règlent dans le Profil.
-- **Statistiques** : candidatures par semaine, taux de réponse, délai moyen de réponse, et exports CSV.
+- **Statistiques** : candidatures par semaine, taux de réponse, délai moyen de réponse, compétences les plus demandées absentes du profil (ajout en un clic), et exports CSV.
+- **Tableau des offres** : tri en cliquant sur les en-têtes (note, entreprise, lieu, salaire, date). Cocher plusieurs offres (Maj + clic pour une plage) permet de les ignorer ou de les mettre « À postuler » d'un coup.
 - **Raccourcis** Bureau et menu Démarrer : Réglages → Raccourcis.

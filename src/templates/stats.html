@@ -26,7 +26,36 @@
     {{end}}
   </div>
 
-  <div>
+  <div class="card" style="grid-column: 1; grid-row: 2">
+    <h2>Compétences demandées absentes de votre profil</h2>
+    <p class="muted small-text" style="margin-top:0">Part des {{.DemandBase}} offres non ignorées qui citent chaque technologie. Si vous l'avez, ajoutez-la : toutes les offres sont renotées.</p>
+    {{if not .Demand}}
+    <p class="muted">Aucune technologie manquante repérée dans vos offres.</p>
+    {{else}}
+    <table class="demand">
+      {{range .Demand}}
+      <tr>
+        <td class="d-name">{{.Name}}</td>
+        <td class="d-bar" title="{{.Count}} offre(s) sur {{$.DemandBase}}"><div style="width:{{.Width}}%"></div></td>
+        <td class="d-val">{{.Percent}} % <span class="muted">({{.Count}})</span></td>
+        <td class="d-add">
+          <form method="post" action="/profil/competence" class="inline row" style="gap:4px">
+            <input type="hidden" name="nom" value="{{.Name}}"><input type="hidden" name="back" value="/stats">
+            <select name="niveau">
+              <option value="notions">Notions</option>
+              <option value="experience">Expérience</option>
+              <option value="maitrise">Maîtrise</option>
+            </select>
+            <button class="small">Ajouter</button>
+          </form>
+        </td>
+      </tr>
+      {{end}}
+    </table>
+    {{end}}
+  </div>
+
+  <div style="grid-column: 2; grid-row: 1 / span 2">
     <div class="card">
       <h2>Candidatures par statut</h2>
       <table class="kv">
@@ -60,5 +89,12 @@
   .bar-val { font-size:12px; color:var(--ink); margin-bottom:3px; font-variant-numeric:tabular-nums; }
   .bar-lbl { position:absolute; bottom:-20px; font-size:11px; color:var(--muted); }
   .bars + p { margin-top:28px !important; }
+  table.demand td { border-top: 1px solid var(--line); padding: 5px 8px; vertical-align: middle; }
+  table.demand tr:first-child td { border-top: 0; }
+  table.demand td.d-name { padding-left: 0; white-space: nowrap; width: 1%; }
+  table.demand td.d-bar div { height: 12px; background: var(--blue-btn); border-radius: 0 4px 4px 0; min-width: 2px; }
+  table.demand td.d-val { white-space: nowrap; width: 1%; font-variant-numeric: tabular-nums; text-align: right; }
+  table.demand td.d-add { width: 1%; white-space: nowrap; }
+  table.demand select { padding: 2px 4px; font-size: 13px; }
 </style>
 {{end}}

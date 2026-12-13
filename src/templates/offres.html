@@ -8,6 +8,7 @@
   <form method="post" action="/export/offres" class="inline"><input type="hidden" name="back" value="/offres"><button title="Fichier CSV dans bral\exports">Exporter</button></form>
   <span class="grow"></span>
   <form method="get" action="/offres" class="row">
+    <input type="hidden" name="tri" value="{{.Sort}}"><input type="hidden" name="ordre" value="{{if .Desc}}desc{{else}}asc{{end}}">
     <select name="statut">
       <option value="actives" {{if eq .Status "actives"}}selected{{end}}>À traiter ({{.ActiveCount}})</option>
       {{range .Statuses}}<option value="{{.}}" {{if eq . $.Status}}selected{{end}}>{{offerStatus .}} ({{index $.Counts .}})</option>{{end}}
@@ -19,6 +20,17 @@
   </form>
 </div>
 
+{{if .Offers}}
+<form id="lot" method="post" action="/offres/lot" class="row lot-bar">
+  <input type="hidden" name="back" value="{{.Here}}">
+  <span id="lot-count" class="muted">Cochez des offres pour les traiter d'un coup (Maj + clic pour une plage).</span>
+  <span class="grow"></span>
+  <button name="statut" value="favori" disabled>★ À postuler</button>
+  <button name="statut" value="ignore" disabled>✕ Ignorer</button>
+  <button name="statut" value="nouveau" disabled>Remettre en nouvelles</button>
+</form>
+{{end}}
+
 <div class="card" style="padding:0; overflow-x:auto">
   {{if not .Offers}}
   <p class="muted" style="padding:16px 18px; margin:0">
@@ -26,10 +38,21 @@
   </p>
   {{else}}
   <table class="data">
-    <thead><tr><th>Note</th><th>Poste</th><th>Lieu</th><th>Contrat</th><th>Salaire</th><th>Exp.</th><th>Télétravail</th><th>Publiée</th><th></th></tr></thead>
+    <thead><tr>
+      <th style="width:28px"><input type="checkbox" id="tout" title="Tout cocher"></th>
+      <th><a class="sort" href="{{index .SortLinks "note"}}">Note{{arrow .Sort "note" .Desc}}</a></th>
+      <th><a class="sort" href="{{index .SortLinks "entreprise"}}">Poste · entreprise{{arrow .Sort "entreprise" .Desc}}</a></th>
+      <th><a class="sort" href="{{index .SortLinks "lieu"}}">Lieu{{arrow .Sort "lieu" .Desc}}</a></th>
+      <th>Contrat</th>
+      <th><a class="sort" href="{{index .SortLinks "salaire"}}">Salaire{{arrow .Sort "salaire" .Desc}}</a></th>
+      <th>Exp.</th><th>Télétravail</th>
+      <th><a class="sort" href="{{index .SortLinks "date"}}">Publiée{{arrow .Sort "date" .Desc}}</a></th>
+      <th></th>
+    </tr></thead>
     <tbody>
     {{range .Offers}}{{$i := .Analysis.Info}}
       <tr class="{{if eq .Status "ignore"}}faded{{end}}">
+        <td>{{if ne .Status "postule"}}<input type="checkbox" class="sel" name="ids" value="{{.ID}}" form="lot">{{end}}</td>
         <td><span class="score {{noteClass .Analysis.Score}}">{{note .Analysis.Score}}</span></td>
         <td style="min-width:320px">
           <a href="/offre/{{.ID}}"><b>{{.Title}}</b></a>
@@ -49,7 +72,7 @@
         <td style="white-space:nowrap">
           {{if .URL}}<a class="btn small" href="{{.URL}}" target="_blank" rel="noopener" title="Ouvrir l'offre">↗</a>{{end}}
           <form method="post" action="/offre/{{.ID}}/statut" class="inline">
-            <input type="hidden" name="back" value="/offres?statut={{$.Status}}&note_min={{$.NoteMin}}&q={{$.Q}}">
+            <input type="hidden" name="back" value="{{$.Here}}">
             {{if ne .Status "favori"}}<button class="small" name="statut" value="favori" title="À postuler">★</button>{{end}}
             {{if ne .Status "ignore"}}<button class="small" name="statut" value="ignore" title="Ignorer">✕</button>{{end}}
           </form>
@@ -60,4 +83,40 @@
   </table>
   {{end}}
 </div>
+
+<style>
+  a.sort { color: var(--muted); }
+  a.sort:hover { color: var(--ink); text-decoration: none; }
+  .lot-bar { position: sticky; top: 45px; z-index: 4; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; margin-bottom: 10px; }
+  .lot-bar.on { border-color: var(--blue-btn); }
+  .lot-bar button:disabled { opacity: .45; cursor: default; }
+  tr.checked { background: #1a2333; }
+</style>
+<script>
+  const boxes = [...document.querySelectorAll('.sel')];
+  const all = document.getElementById('tout');
+  let last = null;
+  function refresh() {
+    const n = boxes.filter(b => b.checked).length;
+    const bar = document.getElementById('lot');
+    if (!bar) return;
+    bar.classList.toggle('on', n > 0);
+    bar.querySelectorAll('button').forEach(b => b.disabled = n === 0);
+    document.getElementById('lot-count').textContent = n
+      ? n + ' offre(s) cochée(s)'
+      : "Cochez des offres pour les traiter d'un coup (Maj + clic pour une plage).";
+    boxes.forEach(b => b.closest('tr').classList.toggle('checked', b.checked));
+    if (all) { all.checked = n > 0 && n === boxes.length; all.indeterminate = n > 0 && n < boxes.length; }
+  }
+  boxes.forEach((b, i) => b.addEventListener('click', e => {
+    if (e.shiftKey && last !== null) {
+      const [a, z] = [Math.min(last, i), Math.max(last, i)];
+      for (let k = a; k <= z; k++) boxes[k].checked = b.checked;
+    }
+    last = i;
+    refresh();
+  }));
+  if (all) all.addEventListener('change', () => { boxes.forEach(b => b.checked = all.checked); refresh(); });
+  refresh();
+</script>
 {{end}}
