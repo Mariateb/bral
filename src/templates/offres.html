@@ -1,0 +1,63 @@
+{{define "content"}}
+<div class="card row">
+  <form method="post" action="/collecter" class="inline" onsubmit="this.querySelector('button').textContent='Recherche en cours…'">
+    <button class="primary">Chercher de nouvelles offres</button>
+  </form>
+  <form method="post" action="/renoter" class="inline"><button>Recalculer les notes</button></form>
+  <a class="btn" href="/importer">Ajouter une offre</a>
+  <form method="post" action="/export/offres" class="inline"><input type="hidden" name="back" value="/offres"><button title="Fichier CSV dans bral\exports">Exporter</button></form>
+  <span class="grow"></span>
+  <form method="get" action="/offres" class="row">
+    <select name="statut">
+      <option value="actives" {{if eq .Status "actives"}}selected{{end}}>À traiter ({{.ActiveCount}})</option>
+      {{range .Statuses}}<option value="{{.}}" {{if eq . $.Status}}selected{{end}}>{{offerStatus .}} ({{index $.Counts .}})</option>{{end}}
+      <option value="toutes" {{if eq .Status "toutes"}}selected{{end}}>Toutes ({{.Total}})</option>
+    </select>
+    <label>Note ≥ <input type="number" name="note_min" value="{{.NoteMin}}" min="0" max="10" step="0.5" style="width:64px"></label>
+    <input type="search" name="q" value="{{.Q}}" placeholder="Titre, entreprise, ville…">
+    <button>Filtrer</button>
+  </form>
+</div>
+
+<div class="card" style="padding:0; overflow-x:auto">
+  {{if not .Offers}}
+  <p class="muted" style="padding:16px 18px; margin:0">
+    Aucune offre ici. Cliquez sur « Chercher de nouvelles offres » ou <a href="/importer">ajoutez une offre à la main</a>.
+  </p>
+  {{else}}
+  <table class="data">
+    <thead><tr><th>Note</th><th>Poste</th><th>Lieu</th><th>Contrat</th><th>Salaire</th><th>Exp.</th><th>Télétravail</th><th>Publiée</th><th></th></tr></thead>
+    <tbody>
+    {{range .Offers}}{{$i := .Analysis.Info}}
+      <tr class="{{if eq .Status "ignore"}}faded{{end}}">
+        <td><span class="score {{noteClass .Analysis.Score}}">{{note .Analysis.Score}}</span></td>
+        <td style="min-width:320px">
+          <a href="/offre/{{.ID}}"><b>{{.Title}}</b></a>
+          {{if ne .Status "nouveau"}}<span class="st st-{{.Status}}">{{offerStatus .Status}}</span>{{end}}<br>
+          <span class="muted">{{if .Company}}{{.Company}}{{else}}Entreprise non précisée{{end}}{{with .Analysis.ClosestPoste}} · {{.}}{{end}} · {{.Source}}</span>
+          <div style="margin-top:4px">
+            {{range $k, $m := .Analysis.Matched}}{{if lt $k 6}}<span class="tag lv-{{$m.Level}}" title="{{lvl $m.Level}}">{{$m.Name}}</span>{{end}}{{end}}
+            {{range $k, $g := .Analysis.Gaps}}{{if lt $k 3}}<span class="tag gap" title="Absent de votre profil">{{$g}}</span>{{end}}{{end}}
+          </div>
+        </td>
+        <td title="{{.Location}}">{{city .Location}}</td>
+        <td>{{or $i.Contract "—"}}</td>
+        <td style="white-space:nowrap">{{or $i.Salary "—"}}</td>
+        <td style="white-space:nowrap">{{if $i.Years}}{{$i.Years}} an{{if gt $i.Years 1}}s{{end}}{{else}}{{or $i.Level "—"}}{{end}}</td>
+        <td>{{or $i.Remote "—"}}</td>
+        <td class="muted" style="white-space:nowrap">{{date .Published}}</td>
+        <td style="white-space:nowrap">
+          {{if .URL}}<a class="btn small" href="{{.URL}}" target="_blank" rel="noopener" title="Ouvrir l'offre">↗</a>{{end}}
+          <form method="post" action="/offre/{{.ID}}/statut" class="inline">
+            <input type="hidden" name="back" value="/offres?statut={{$.Status}}&note_min={{$.NoteMin}}&q={{$.Q}}">
+            {{if ne .Status "favori"}}<button class="small" name="statut" value="favori" title="À postuler">★</button>{{end}}
+            {{if ne .Status "ignore"}}<button class="small" name="statut" value="ignore" title="Ignorer">✕</button>{{end}}
+          </form>
+        </td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table>
+  {{end}}
+</div>
+{{end}}

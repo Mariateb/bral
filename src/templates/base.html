@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bral</title>
+<link rel="icon" type="image/png" href="/icone.png">
+<style>
+  :root {
+    color-scheme: dark;
+    --blue: #6b9bff; --blue-btn: #3b6fe0; --ink: #e6e8eb; --muted: #9aa3af; --line: #2c323b;
+    --bg: #111418; --panel: #1a1e24; --field: #14181d; --chip: #262c35;
+    --pos: #4ade80; --neg: #f87171; --warn: #fbbf24;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; color: var(--ink); background: var(--bg); font-size: 14px; }
+  a { color: var(--blue); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  nav { background: var(--panel); border-bottom: 1px solid var(--line); padding: 8px 24px; display: flex; gap: 18px; align-items: center; position: sticky; top: 0; z-index: 5; }
+  nav .brand { font-weight: 700; font-size: 16px; color: var(--ink); }
+  nav a.on { color: var(--ink); font-weight: 600; }
+  nav .badge { background: #b91c1c; color: #fff; border-radius: 9px; padding: 0 6px; font-size: 11px; font-weight: 700; margin-left: 3px; }
+  main { max-width: 1320px; margin: 0 auto; padding: 20px 24px 60px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; margin-bottom: 16px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  h2 { font-size: 15px; margin: 0 0 10px; }
+  .muted { color: var(--muted); }
+  .small-text { font-size: 12px; }
+  code { background: var(--chip); padding: 1px 5px; border-radius: 4px; }
+  button, .btn {
+    font: inherit; border: 1px solid var(--line); background: var(--chip); color: var(--ink);
+    padding: 6px 12px; border-radius: 6px; cursor: pointer; display: inline-block; white-space: nowrap;
+  }
+  button:hover, .btn:hover { border-color: #4b5563; text-decoration: none; }
+  button.primary, .btn.primary { background: var(--blue-btn); border-color: var(--blue-btn); color: #fff; }
+  button.primary:hover, .btn.primary:hover { background: #4f7ff0; }
+  button.danger { color: #fca5a5; }
+  .small { padding: 2px 8px; font-size: 13px; }
+  input, select, textarea { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--field); color: var(--ink); }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--blue-btn); outline-offset: -1px; }
+  input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--blue-btn); vertical-align: middle; }
+  label { color: var(--muted); }
+  form.inline { display: inline; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .grow { flex: 1; }
+  .flash { background: #17233a; border: 1px solid #2a4170; border-radius: 8px; padding: 10px 14px; margin-bottom: 16px; }
+  .flash div + div { margin-top: 4px; }
+  .score { display: inline-block; min-width: 38px; text-align: center; font-weight: 700; border-radius: 6px; padding: 2px 6px; font-variant-numeric: tabular-nums; }
+  .s-hi { background: #14361f; color: #6ee7a0; }
+  .s-mid { background: #3a3110; color: #fcd34d; }
+  .s-lo { background: var(--chip); color: var(--muted); }
+  .tag { display: inline-block; padding: 1px 7px; border-radius: 10px; font-size: 12px; background: var(--chip); color: #cbd5e1; margin: 0 4px 4px 0; }
+  .lv-maitrise { background: #14361f; color: #6ee7a0; }
+  .lv-experience { background: #1c2c4d; color: #93b4ff; }
+  .lv-notions { background: #2e2145; color: #d0a8ff; }
+  .tag.gap { background: #3d1c1f; color: #fca5a5; }
+  .st { font-size: 12px; padding: 2px 8px; border-radius: 10px; background: var(--chip); white-space: nowrap; }
+  .st-favori { background: #3a2c10; color: #fbbf24; }
+  .st-postule, .st-relance { background: #1c2c4d; color: #93b4ff; }
+  .st-entretien { background: #2e2145; color: #d0a8ff; }
+  .st-offre { background: #14361f; color: #6ee7a0; }
+  .st-refus, .st-abandon, .st-ignore { background: var(--chip); color: var(--muted); }
+  .due-retard { color: var(--neg); font-weight: 600; }
+  .due-aujourdhui { color: var(--warn); font-weight: 600; }
+  .due-bientot { color: var(--ink); }
+  .due-plus_tard, .due-sans_reponse, .due-close { color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; }
+  thead th { text-align: left; font-size: 12px; font-weight: 600; color: var(--muted); padding: 10px 10px; }
+  tbody td { border-top: 1px solid var(--line); padding: 9px 10px; vertical-align: top; }
+  thead th:first-child, tbody td:first-child { padding-left: 18px; }
+  table.data tbody tr:hover { background: #1f242b; }
+  tr.faded { opacity: .5; }
+  table.kv td { border: 0; padding: 3px 0; font-size: 13px; }
+  table.kv td:first-child { color: var(--muted); width: 40%; padding-left: 0; }
+  table.edit td { padding: 5px 8px; vertical-align: middle; }
+  table.edit input[type=text] { width: 100%; }
+  .stats { display: flex; gap: 12px; flex-wrap: wrap; }
+  .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 16px; min-width: 140px; }
+  .stat b { display: block; font-size: 22px; }
+  details summary { cursor: pointer; }
+</style>
+</head>
+<body>
+<nav>
+  <span class="brand">bral</span>
+  <a href="/offres" class="{{if eq .Page "offres" "offre" "importer"}}on{{end}}">Offres</a>
+  <a href="/candidatures" class="{{if eq .Page "candidatures" "candidature"}}on{{end}}">Candidatures{{if .Due}}<span class="badge" title="Relances à faire">{{.Due}}</span>{{end}}</a>
+  <a href="/stats" class="{{if eq .Page "stats"}}on{{end}}">Statistiques</a>
+  <a href="/profil" class="{{if eq .Page "profil"}}on{{end}}">Profil</a>
+  <a href="/reglages" class="{{if eq .Page "reglages"}}on{{end}}">Réglages</a>
+  <span class="grow"></span>
+  <form method="post" action="/profils/choisir" class="inline row">
+    <input type="hidden" name="back" value="/{{.Page}}">
+    <label for="profil-sel">Profil</label>
+    <select id="profil-sel" name="nom" onchange="this.form.submit()">
+      {{range .Profiles}}<option value="{{.}}" {{if eq . $.Active}}selected{{end}}>{{.}}</option>{{end}}
+    </select>
+  </form>
+</nav>
+<main>
+  {{if .Flash}}<div class="flash">{{range .Flash}}<div>{{.}}</div>{{end}}</div>{{end}}
+  {{template "content" .}}
+</main>
+<script>
+  // Signale à bral.exe que la fenêtre est ouverte ; il s'arrête quand elle se ferme.
+  const ping = () => fetch('/ping', {method: 'POST'}).catch(() => {});
+  ping(); setInterval(ping, 20000);
+  addEventListener('pagehide', () => navigator.sendBeacon('/bye'));
+</script>
+</body>
+</html>

@@ -1,0 +1,65 @@
+{{define "content"}}
+<div class="stats" style="margin-bottom:16px">
+  <div class="stat"><b class="due-retard">{{index .Counts "retard"}}</b><span class="muted">relance(s) en retard</span></div>
+  <div class="stat"><b class="due-aujourdhui">{{index .Counts "aujourdhui"}}</b><span class="muted">à relancer aujourd'hui</span></div>
+  <div class="stat"><b>{{add (index .Counts "bientot") (index .Counts "plus_tard")}}</b><span class="muted">en attente de réponse</span></div>
+  <div class="stat"><b>{{index .Counts "entretien"}}</b><span class="muted">entretien(s)</span></div>
+  <div class="stat"><b>{{index .Counts "sans_reponse"}}</b><span class="muted">sans réponse</span></div>
+</div>
+
+<div class="card">
+  <details>
+    <summary><b>Ajouter une candidature faite ailleurs</b></summary>
+    <form method="post" action="/candidatures/ajouter" style="display:grid; grid-template-columns: 2fr 1.5fr 1fr 1fr; gap:10px; margin-top:12px">
+      <label>Poste *<br><input name="intitule" required style="width:100%"></label>
+      <label>Entreprise<br><input name="entreprise" style="width:100%"></label>
+      <label>Ville<br><input name="lieu" style="width:100%"></label>
+      <label>Date de candidature<br><input type="date" name="date" value="{{.Today}}" style="width:100%"></label>
+      <label style="grid-column: span 2">Lien de l'offre<br><input name="url" type="url" style="width:100%"></label>
+      <label>Contact<br><input name="contact" style="width:100%" placeholder="nom, e-mail…"></label>
+      <div style="align-self:end"><button class="primary">Ajouter</button></div>
+    </form>
+  </details>
+</div>
+
+<div class="card" style="padding:0; overflow-x:auto">
+  {{if not .Apps}}
+  <p class="muted" style="padding:16px 18px; margin:0">
+    Aucune candidature en cours. Sur une offre, cliquez sur « J'ai postulé » pour la suivre ici.
+  </p>
+  {{else}}
+  <table class="data">
+    <thead><tr><th>Prochaine étape</th><th>Poste</th><th>Statut</th><th>Candidature</th><th>Dernière action</th><th>Contact</th><th></th></tr></thead>
+    <tbody>
+    {{range .Apps}}
+      <tr class="{{if eq .Next.State "close"}}faded{{end}}">
+        <td style="white-space:nowrap">
+          <span class="due-{{.Next.State}}">{{if .Next.Date}}{{date .Next.Date}} · {{days .Next.Days}}{{else}}—{{end}}</span><br>
+          <span class="muted small-text">{{.Next.Label}}</span>
+        </td>
+        <td style="min-width:260px"><a href="/candidature/{{.ID}}"><b>{{.Title}}</b></a><br><span class="muted">{{or .Company "—"}}{{with .Location}} · {{city .}}{{end}}</span></td>
+        <td><span class="st st-{{.Status}}">{{appStatus .Status}}</span></td>
+        <td style="white-space:nowrap">{{date .AppliedOn}}</td>
+        <td style="white-space:nowrap">{{date .Last}}</td>
+        <td class="muted">{{or .Contact "—"}}</td>
+        <td style="white-space:nowrap">
+          {{if .URL}}<a class="btn small" href="{{.URL}}" target="_blank" rel="noopener" title="Ouvrir l'offre">↗</a>{{end}}
+          {{if or (eq .Next.State "retard") (eq .Next.State "aujourdhui") (eq .Next.State "bientot") (eq .Next.State "plus_tard")}}
+          <form method="post" action="/candidature/{{.ID}}/action" class="inline">
+            <input type="hidden" name="type" value="relance"><input type="hidden" name="back" value="/candidatures">
+            <button class="small" title="Noter une relance faite aujourd'hui">Relancé aujourd'hui</button>
+          </form>
+          {{end}}
+        </td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table>
+  {{end}}
+</div>
+<p class="muted small-text">
+  {{if .ShowClosed}}<a href="/candidatures">Masquer les candidatures terminées</a>{{else}}<a href="/candidatures?closes=1">Afficher aussi les candidatures terminées (refus, offre, abandon)</a>{{end}}
+  · <form method="post" action="/export/candidatures" class="inline"><input type="hidden" name="back" value="/candidatures"><button class="small">Exporter en CSV</button></form>
+  · Délais de relance réglables dans le <a href="/profil#relances">profil</a>.
+</p>
+{{end}}

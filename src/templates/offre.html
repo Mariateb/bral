@@ -1,0 +1,66 @@
+{{define "content"}}{{$i := .O.Analysis.Info}}
+<div class="card row" style="align-items:flex-start">
+  <span class="score {{noteClass .O.Analysis.Score}}" style="font-size:22px; padding:6px 10px">{{note .O.Analysis.Score}}<span style="font-size:12px; font-weight:400">/10</span></span>
+  <div class="grow">
+    <h1>{{.O.Title}}</h1>
+    <div class="muted">{{if .O.Company}}{{.O.Company}}{{else}}Entreprise non précisée{{end}} · {{.O.Source}} · publiée le {{date .O.Published}}</div>
+  </div>
+  <span class="st st-{{.O.Status}}">{{offerStatus .O.Status}}</span>
+  {{if .O.URL}}<a class="btn" href="{{.O.URL}}" target="_blank" rel="noopener">Ouvrir l'offre ↗</a>{{end}}
+  {{if .AppID}}<a class="btn primary" href="/candidature/{{.AppID}}">Voir la candidature</a>
+  {{else}}<form method="post" action="/offre/{{.O.ID}}/postuler" class="inline"><button class="primary">J'ai postulé</button></form>{{end}}
+</div>
+
+<div style="display:grid; grid-template-columns: 380px 1fr; gap:16px; align-items:start">
+  <div>
+    <div class="card">
+      <h2>L'essentiel</h2>
+      <table class="kv">
+        <tr><td>Lieu</td><td>{{or .O.Location "—"}}</td></tr>
+        <tr><td>Contrat</td><td>{{or $i.Contract "non précisé"}}</td></tr>
+        <tr><td>Salaire</td><td>{{or $i.Salary "non précisé"}}</td></tr>
+        <tr><td>Expérience</td><td>{{if $i.Years}}{{$i.Years}} an{{if gt $i.Years 1}}s{{end}}{{else}}{{or .O.Experience "non précisée"}}{{end}}{{with $i.Level}} · {{.}}{{end}}</td></tr>
+        <tr><td>Télétravail</td><td>{{or $i.Remote "non mentionné"}}</td></tr>
+        {{with $i.Excluded}}<tr><td>Ignorée automatiquement</td><td style="color:var(--warn)">{{.}}</td></tr>{{end}}
+        <tr><td>Poste visé proche</td><td>{{or .O.Analysis.ClosestPoste "—"}}</td></tr>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>Détail de la note</h2>
+      <table class="kv">
+        {{range .O.Analysis.Breakdown}}
+        <tr><td style="width:auto">{{.Label}}</td><td style="text-align:right; font-weight:600; color:{{if gt .Points 0}}var(--pos){{else}}var(--neg){{end}}">{{pts .Points}}</td></tr>
+        {{end}}
+      </table>
+      <h2 style="margin-top:14px">Compétences en commun</h2>
+      {{range .O.Analysis.Matched}}<span class="tag lv-{{.Level}}">{{.Name}} · {{lvl .Level}}</span>{{else}}<span class="muted">Aucune</span>{{end}}
+      {{if .O.Analysis.Gaps}}
+      <h2 style="margin-top:14px">Demandé, absent de votre profil</h2>
+      {{range .O.Analysis.Gaps}}<span class="tag gap">{{.}}</span>{{end}}
+      <p class="muted small-text" style="margin:6px 0 0">Si vous avez l'une de ces compétences, ajoutez-la dans votre <a href="/profil#competences">profil</a>.</p>
+      {{end}}
+    </div>
+
+    <div class="card">
+      <h2>Notes</h2>
+      <form method="post" action="/offre/{{.O.ID}}/statut" style="display:grid; gap:8px">
+        <textarea name="notes" rows="3" placeholder="Vos remarques sur cette offre…">{{.O.Notes}}</textarea>
+        <div class="row">
+          {{if ne .O.Status "postule"}}
+          <button name="statut" value="favori">★ À postuler</button>
+          <button name="statut" value="ignore">Ignorer</button>
+          {{if ne .O.Status "nouveau"}}<button name="statut" value="nouveau">Remettre en nouvelle</button>{{end}}
+          {{end}}
+          <button name="statut" value="garder">Enregistrer les notes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Description de l'offre</h2>
+    <div style="white-space:pre-wrap; line-height:1.55">{{.Description}}</div>
+  </div>
+</div>
+{{end}}

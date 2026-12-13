@@ -1,0 +1,13 @@
+# Données personnelles et secrets : jamais sur GitHub
+reglages.json
+profils/
+exports/
+*.log
+
+# Fichiers générés
+bral.exe
+bral.ico
+*.tmp
+
+# Ancienne version (contient une clé d'API et un environnement Python)
+ancienne_version_python/

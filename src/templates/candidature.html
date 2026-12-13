@@ -1,0 +1,110 @@
+{{define "content"}}{{$a := .A}}
+<div class="card row" style="align-items:flex-start">
+  <div class="grow">
+    <h1>{{$a.Title}}</h1>
+    <div class="muted">{{or $a.Company "Entreprise non précisée"}}{{with $a.Location}} · {{.}}{{end}} · candidature du {{date $a.AppliedOn}}</div>
+  </div>
+  <span class="st st-{{$a.Status}}">{{appStatus $a.Status}}</span>
+  {{if $a.URL}}<a class="btn" href="{{$a.URL}}" target="_blank" rel="noopener">Ouvrir l'offre ↗</a>{{end}}
+  {{if $a.OfferID}}<a class="btn" href="/offre/{{$a.OfferID}}">Voir l'analyse de l'offre</a>{{end}}
+</div>
+
+<div style="display:grid; grid-template-columns: 1fr 1fr; gap:16px; align-items:start">
+  <div>
+    <div class="card">
+      <h2>Prochaine étape</h2>
+      <p style="font-size:16px; margin:0 0 4px" class="due-{{$a.Next.State}}">
+        {{if $a.Next.Date}}{{$a.Next.Label}} : {{date $a.Next.Date}} ({{days $a.Next.Days}}){{else}}{{$a.Next.Label}}{{end}}
+      </p>
+      {{if eq $a.Next.State "sans_reponse"}}<p class="muted small-text" style="margin:0">Toutes les relances prévues ont été faites. Vous pouvez clore la candidature (Abandon) ou fixer une nouvelle date ci-dessous.</p>{{end}}
+
+      {{if ne $a.Next.State "close"}}
+      <h2 style="margin-top:16px">Noter une action</h2>
+      <form method="post" action="/candidature/{{$a.ID}}/action" style="display:grid; gap:8px">
+        <div class="row">
+          <label>Date <input type="date" name="date" value="{{.Today}}"></label>
+          <input name="note" class="grow" placeholder="Commentaire (facultatif) : qui, comment, réponse…">
+        </div>
+        <div class="row">
+          <button name="type" value="relance" class="primary">J'ai relancé</button>
+          <button name="type" value="entretien" title="La date est celle de l'entretien">Entretien prévu / passé</button>
+          <button name="type" value="offre">Offre reçue</button>
+          <button name="type" value="refus">Refus</button>
+          <button name="type" value="abandon">Abandonner</button>
+        </div>
+        <p class="muted small-text" style="margin:0">
+          Relances automatiques : {{ints .Followup.Delays}} jours ; {{.Followup.AfterInterview}} jours après un entretien.
+        </p>
+      </form>
+      {{else}}
+      <form method="post" action="/candidature/{{$a.ID}}/action" style="margin-top:10px">
+        <button name="type" value="reouverture">Rouvrir la candidature</button>
+      </form>
+      {{end}}
+    </div>
+
+    {{if ne $a.Next.State "close"}}
+    <div class="card">
+      <details {{if or (eq $a.Next.State "retard") (eq $a.Next.State "aujourdhui")}}open{{end}}>
+        <summary><b>Mail de relance</b> <span class="muted small-text">— prérempli, modifiable dans le <a href="/profil#mail">profil</a></span></summary>
+        <div style="display:grid; gap:8px; margin-top:10px">
+          <input id="mail-subject" value="{{.MailSubject}}" style="width:100%">
+          <textarea id="mail-body" rows="11" style="width:100%">{{.MailBody}}</textarea>
+          <div class="row">
+            <a class="btn primary" href="{{.MailLink}}" data-to="{{.MailTo}}" onclick="this.href=mailtoLink(this.dataset.to)">Ouvrir dans ma messagerie</a>
+            <button type="button" onclick="copyMail(this)">Copier le texte</button>
+            <span class="muted small-text">{{if .MailTo}}À : {{.MailTo}}{{else}}Ajoutez l'e-mail du recruteur dans « Contact » pour remplir le destinataire.{{end}}</span>
+          </div>
+          <span class="muted small-text">Après l'envoi, cliquez sur « J'ai relancé » pour programmer la relance suivante.</span>
+        </div>
+      </details>
+    </div>
+    <script>
+      function mailtoLink(to) {
+        const e = s => encodeURIComponent(s);
+        return 'mailto:' + to + '?subject=' + e(document.getElementById('mail-subject').value) +
+          '&body=' + e(document.getElementById('mail-body').value.replace(/\r?\n/g, '\r\n'));
+      }
+      function copyMail(btn) {
+        const t = document.getElementById('mail-subject').value + '\n\n' + document.getElementById('mail-body').value;
+        navigator.clipboard.writeText(t).then(() => { btn.textContent = 'Copié ✓'; setTimeout(() => btn.textContent = 'Copier le texte', 1500); });
+      }
+    </script>
+    {{end}}
+
+    <div class="card">
+      <h2>Historique</h2>
+      <table class="kv">
+        {{range .Events}}
+        <tr><td style="width:110px">{{date .Date}}</td><td><b>{{eventLabel .Kind}}</b>{{with .Note}} — {{.}}{{end}}</td></tr>
+        {{end}}
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Informations</h2>
+    <form method="post" action="/candidature/{{$a.ID}}/modifier" style="display:grid; gap:10px">
+      <label>Poste<br><input name="intitule" value="{{$a.Title}}" style="width:100%"></label>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px">
+        <label>Entreprise<br><input name="entreprise" value="{{$a.Company}}" style="width:100%"></label>
+        <label>Lieu<br><input name="lieu" value="{{$a.Location}}" style="width:100%"></label>
+      </div>
+      <label>Lien de l'offre<br><input name="url" value="{{$a.URL}}" style="width:100%"></label>
+      <label>Contact (nom, e-mail, téléphone)<br><input name="contact" value="{{$a.Contact}}" style="width:100%"></label>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px">
+        <label>Date de candidature<br><input type="date" name="date_candidature" value="{{$a.AppliedOn}}" style="width:100%"></label>
+        <label>Relance à une date précise<br><input type="date" name="relance_manuelle" value="{{$a.ManualNext}}" style="width:100%"></label>
+      </div>
+      <label>Notes<br><textarea name="notes" rows="6" style="width:100%">{{$a.Notes}}</textarea></label>
+      <div class="row">
+        <button class="primary">Enregistrer</button>
+        <span class="grow"></span>
+      </div>
+    </form>
+    <form method="post" action="/candidature/{{$a.ID}}/supprimer" onsubmit="return confirm('Supprimer définitivement cette candidature et son historique ?')" style="margin-top:12px; text-align:right">
+      <button class="danger small">Supprimer la candidature</button>
+    </form>
+  </div>
+</div>
+{{end}}

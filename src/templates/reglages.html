@@ -1,0 +1,35 @@
+{{define "content"}}
+<div class="card" style="max-width:760px">
+  <h1>Réglages</h1>
+  <p class="muted small-text">Communs à tous les profils. Enregistrés dans <code>{{.Root}}\reglages.json</code>.</p>
+  <form method="post" action="/reglages" style="display:grid; gap:14px; margin-top:14px">
+    <label>Clé JSearch (RapidAPI, <code>X-RapidAPI-Key</code>)<br>
+      <input type="password" name="cle" autocomplete="off" style="width:100%"
+             placeholder="{{if .MaskedKey}}Clé enregistrée : {{.MaskedKey}} — laissez vide pour la garder{{else}}Collez votre clé ici{{end}}">
+    </label>
+    <div class="row">
+      <label><input type="checkbox" name="auto" {{if ne .S.TaskExe "disabled"}}checked{{end}}> Collecte automatique tous les jours à</label>
+      <input type="time" name="heure" value="{{.S.CollectHour}}">
+    </div>
+    <p class="muted small-text" style="margin:-6px 0 0">
+      Une tâche planifiée Windows lance la collecte pour tous les profils, puis envoie les notifications
+      (meilleures offres et relances du jour). Si l'ordinateur est éteint à cette heure-là, elle s'exécute au démarrage suivant.
+    </p>
+    <label>Ne garder que les offres publiées depuis moins de
+      <input type="number" name="anciennete" min="1" max="31" value="{{.S.MaxAgeDays}}" style="width:64px"> jours</label>
+    <div><button class="primary">Enregistrer</button></div>
+  </form>
+</div>
+
+<div class="card" style="max-width:760px">
+  <h2>Raccourcis</h2>
+  <form method="post" action="/reglages/raccourcis" class="inline"><button>Créer les raccourcis sur le Bureau et dans le menu Démarrer</button></form>
+  <p class="muted small-text">À refaire si vous déplacez le dossier bral.</p>
+</div>
+
+<div class="card" style="max-width:760px">
+  <h2>Notifications</h2>
+  <form method="post" action="/reglages/test-notif" class="inline"><button>Envoyer une notification d'essai</button></form>
+  <p class="muted small-text">Si rien n'apparaît, vérifiez dans Paramètres Windows → Notifications que « Windows PowerShell » est autorisé.</p>
+</div>
+{{end}}

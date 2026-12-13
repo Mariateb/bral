@@ -1,0 +1,28 @@
+{{define "content"}}
+<div class="card" style="max-width:840px">
+  <h1>Ajouter une offre</h1>
+  <p class="muted">Pour une offre vue ailleurs (APEC, Welcome to the Jungle, site d'entreprise…). Elle est notée comme les autres, sans utiliser de requête JSearch.</p>
+  <form method="post" action="/importer/lien" class="row" style="margin-top:12px" onsubmit="this.querySelector('button').textContent='Lecture…'">
+    <input name="lien" type="url" required class="grow" value="{{.Link}}" placeholder="Collez le lien de l'offre">
+    <button class="primary">Lire la page</button>
+  </form>
+  {{with .Error}}<p style="color:var(--neg); margin:10px 0 0">{{.}}</p>{{end}}
+  {{with .Info}}<p style="color:var(--pos); margin:10px 0 0">{{.}}</p>{{end}}
+</div>
+
+<div class="card" style="max-width:840px">
+  <h2>{{if .Pre.Title}}Vérifier l'offre{{else}}Ou saisir l'offre à la main{{end}}</h2>
+  <form method="post" action="/importer" style="display:grid; gap:10px">
+    <label>Intitulé du poste *<br><input name="intitule" required value="{{.Pre.Title}}" style="width:100%"></label>
+    <div style="display:grid; grid-template-columns:1fr 1fr 130px 150px; gap:10px">
+      <label>Entreprise<br><input name="entreprise" value="{{.Pre.Company}}" style="width:100%"></label>
+      <label>Ville<br><input name="lieu" value="{{.Pre.Location}}" style="width:100%" placeholder="ex. Avignon 84000"></label>
+      <label>Contrat<br><input name="contrat" value="{{.Pre.Contract}}" style="width:100%" placeholder="CDI"></label>
+      <label>Salaire<br><input name="salaire" value="{{.Pre.Salary}}" style="width:100%" placeholder="ex. 40k€"></label>
+    </div>
+    <label>Lien de l'offre<br><input name="url" type="url" value="{{.Pre.URL}}" style="width:100%"></label>
+    <label>Description complète *<br><textarea name="description" required rows="18" style="width:100%">{{.Pre.Description}}</textarea></label>
+    <div><button class="primary">Ajouter et noter</button></div>
+  </form>
+</div>
+{{end}}

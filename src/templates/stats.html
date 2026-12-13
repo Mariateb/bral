@@ -1,0 +1,64 @@
+{{define "content"}}
+<div class="stats" style="margin-bottom:16px">
+  <div class="stat"><b>{{.Apps}}</b><span class="muted">candidature(s) au total</span></div>
+  <div class="stat"><b>{{.ThisWeek}}</b><span class="muted">cette semaine</span></div>
+  <div class="stat"><b>{{.Rate}}</b><span class="muted">taux de réponse ({{.Answered}})</span></div>
+  <div class="stat"><b>{{.Interviews}}</b><span class="muted">entretien(s) obtenu(s)</span></div>
+  <div class="stat"><b>{{.Delay}}</b><span class="muted">délai moyen avant réponse</span></div>
+</div>
+
+<div style="display:grid; grid-template-columns: 2fr 1fr; gap:16px; align-items:start">
+  <div class="card">
+    <h2>Candidatures par semaine, 12 dernières semaines</h2>
+    {{if eq .MaxWeek 0}}
+    <p class="muted">Aucune candidature sur cette période.</p>
+    {{else}}
+    <div class="bars" role="img" aria-label="Candidatures par semaine">
+      {{range .Weeks}}
+      <div class="bar-col" title="{{.Title}}">
+        <span class="bar-val">{{if .Count}}{{.Count}}{{end}}</span>
+        <div class="bar" style="height:{{.Height}}%"></div>
+        <span class="bar-lbl">{{.Label}}</span>
+      </div>
+      {{end}}
+    </div>
+    <p class="muted small-text" style="margin:8px 0 0">Semaines commençant le lundi indiqué. Survolez une barre pour le détail.</p>
+    {{end}}
+  </div>
+
+  <div>
+    <div class="card">
+      <h2>Candidatures par statut</h2>
+      <table class="kv">
+        {{range .AppStatuses}}<tr><td><span class="st st-{{.}}">{{appStatus .}}</span></td><td style="text-align:right; font-variant-numeric:tabular-nums">{{index $.ByStatus .}}</td></tr>{{end}}
+      </table>
+    </div>
+    <div class="card">
+      <h2>Offres collectées</h2>
+      <table class="kv">
+        <tr><td>Total</td><td style="text-align:right">{{.Offers}}</td></tr>
+        <tr><td>Notées 7/10 ou plus</td><td style="text-align:right">{{.Good}}</td></tr>
+        <tr><td>Note moyenne</td><td style="text-align:right">{{.Avg}}</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <h2>Exporter (CSV pour Excel)</h2>
+      <div class="row">
+        <form method="post" action="/export/offres" class="inline"><input type="hidden" name="back" value="/stats"><button>Offres</button></form>
+        <form method="post" action="/export/candidatures" class="inline"><input type="hidden" name="back" value="/stats"><button>Candidatures</button></form>
+      </div>
+      <p class="muted small-text" style="margin:8px 0 0">Les fichiers sont créés dans <code>bral\exports\</code>.</p>
+    </div>
+  </div>
+</div>
+
+<style>
+  .bars { display:flex; align-items:flex-end; gap:2px; height:220px; padding-top:18px; border-bottom:1px solid var(--line); }
+  .bar-col { flex:1; height:100%; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; position:relative; cursor:default; }
+  .bar { width:62%; min-height:0; background:var(--blue-btn); border-radius:4px 4px 0 0; }
+  .bar-col:hover .bar { background:#4f7ff0; }
+  .bar-val { font-size:12px; color:var(--ink); margin-bottom:3px; font-variant-numeric:tabular-nums; }
+  .bar-lbl { position:absolute; bottom:-20px; font-size:11px; color:var(--muted); }
+  .bars + p { margin-top:28px !important; }
+</style>
+{{end}}

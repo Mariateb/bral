@@ -1,0 +1,168 @@
+{{define "content"}}
+<div class="card row">
+  <div class="grow">
+    <h1>Profil « {{.P.Info.Name}} »</h1>
+    <span class="muted small-text">Fichiers : <code>profils\{{.Active}}\</code> — postes.json, competences.json, profil.json, offres.json, candidatures.json</span>
+  </div>
+  <details>
+    <summary class="btn">+ Nouveau profil</summary>
+    <form method="post" action="/profils/nouveau" class="row" style="margin-top:10px">
+      <input name="nom" required placeholder="Nom du profil">
+      <label><input type="checkbox" name="copier" checked> copier postes et compétences de « {{.Active}} »</label>
+      <button class="primary">Créer</button>
+    </form>
+  </details>
+</div>
+
+<form method="post" action="/profil" id="profil-form">
+<div style="display:grid; grid-template-columns: 1fr 1.35fr; gap:16px; align-items:start">
+
+  <div>
+    <div class="card" id="postes">
+      <h2>Intitulés de poste visés</h2>
+      <p class="muted small-text" style="margin-top:0">
+        Tous servent à noter les offres. Ceux cochés « Rechercher » lancent une recherche JSearch à chaque collecte
+        (1 requête chacun).
+      </p>
+      <input type="hidden" name="p_count" id="p_count" value="{{len .P.Postes}}">
+      <table class="edit">
+        <thead><tr><th>Intitulé</th><th>Rechercher</th><th>Retirer</th></tr></thead>
+        <tbody id="p_rows">
+        {{range $i, $p := .P.Postes}}
+          <tr>
+            <td><input type="text" name="p_titre_{{$i}}" value="{{$p.Title}}"></td>
+            <td style="text-align:center"><input type="checkbox" name="p_rech_{{$i}}" class="rech" {{if $p.Search}}checked{{end}}></td>
+            <td style="text-align:center"><input type="checkbox" name="p_suppr_{{$i}}"></td>
+          </tr>
+        {{end}}
+        </tbody>
+      </table>
+      <template id="p_tpl">
+        <tr>
+          <td><input type="text" name="p_titre___N__" placeholder="ex. Ingénieur NLP"></td>
+          <td style="text-align:center"><input type="checkbox" name="p_rech___N__" class="rech"></td>
+          <td style="text-align:center"><input type="checkbox" name="p_suppr___N__"></td>
+        </tr>
+      </template>
+      <div class="row" style="margin-top:8px">
+        <button type="button" onclick="addRow('p')">+ Ajouter un intitulé</button>
+        <span class="grow"></span>
+        <span class="muted small-text" id="cout"></span>
+      </div>
+    </div>
+
+    <div class="card" id="zone">
+      <h2>Zone préférée</h2>
+      <div style="display:grid; gap:10px">
+        <label>Départements « chez moi » (+1,5 pt)<br><input name="zone_dom_dep" value="{{join .P.Info.Zone.HomeDepartments ", "}}" style="width:100%" placeholder="84"></label>
+        <label>Villes « chez moi »<br><input name="zone_dom_villes" value="{{join .P.Info.Zone.HomeKeywords ", "}}" style="width:100%"></label>
+        <label>Départements proches (+0,8 pt)<br><input name="zone_pro_dep" value="{{join .P.Info.Zone.NearDepartments ", "}}" style="width:100%"></label>
+        <label>Villes et régions proches<br><input name="zone_pro_villes" value="{{join .P.Info.Zone.NearKeywords ", "}}" style="width:100%"></label>
+      </div>
+    </div>
+
+    <div class="card" id="filtres">
+      <h2>Filtres</h2>
+      <div style="display:grid; gap:10px">
+        <label>Salaire annuel brut minimum souhaité (k€, vide = non pris en compte)<br>
+          <input name="salaire_min" type="number" min="0" max="499" value="{{if .P.Info.SalaryMinK}}{{.P.Info.SalaryMinK}}{{end}}" style="width:90px" placeholder="ex. 38"></label>
+        <span class="muted small-text" style="margin-top:-6px">Salaire indiqué au-dessus : +0,5 · fourchette qui l'atteint : +0,2 · en dessous : −1,5. Sans salaire affiché, rien ne change.</span>
+        <label>Mots exclus dans l'intitulé (l'offre est ignorée automatiquement)<br>
+          <input name="excl_mots" value="{{join .P.Info.Exclude.Words ", "}}" style="width:100%" placeholder="stage, alternance, freelance"></label>
+        <label>Entreprises exclues<br>
+          <input name="excl_entreprises" value="{{join .P.Info.Exclude.Companies ", "}}" style="width:100%" placeholder="noms d'entreprises, séparés par des virgules"></label>
+      </div>
+    </div>
+
+    <div class="card" id="mail">
+      <h2>Mail de relance</h2>
+      <div style="display:grid; gap:10px">
+        <label>Signature<br><input name="signature" value="{{.P.Info.Signature}}" style="width:100%" placeholder="Prénom Nom"></label>
+        <label>Objet<br><input name="relance_objet" value="{{.P.Info.MailSubject}}" style="width:100%"></label>
+        <label>Texte<br><textarea name="relance_modele" rows="10" style="width:100%">{{.P.Info.MailBody}}</textarea></label>
+        <span class="muted small-text" style="margin-top:-6px">Remplacés automatiquement : {poste} {entreprise} {date} {signature}. Effacez tout pour revenir au modèle par défaut.</span>
+      </div>
+    </div>
+
+    <div class="card" id="relances">
+      <h2>Notifications et relances</h2>
+      <div style="display:grid; gap:10px">
+        <label><input type="checkbox" name="notif_actif" {{if .P.Info.Notify.Enabled}}checked{{end}}> Notifier les nouvelles offres à partir de
+          <input name="notif_min" value="{{floatFR .P.Info.Notify.MinNote}}" style="width:56px"> /10</label>
+        <label>Relancer après (jours, séparés par des virgules : 1re relance, 2e relance…)<br>
+          <input name="relance_delais" value="{{ints .P.Info.Followup.Delays}}" style="width:160px"></label>
+        <label>Relancer après un entretien (jours)<br>
+          <input name="relance_entretien" type="number" min="1" value="{{.P.Info.Followup.AfterInterview}}" style="width:80px"></label>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" id="competences">
+    <h2>Compétences</h2>
+    <p class="muted small-text" style="margin-top:0">
+      Quand une offre cite une compétence (ou un synonyme), la note augmente selon votre niveau :
+      Maîtrise +0,7 · Expérience +0,5 · Notions +0,2 (5 points au maximum).
+      Une technologie demandée que vous n'avez pas retire 0,2 point.
+    </p>
+    <input type="hidden" name="c_count" id="c_count" value="{{len .P.Skills}}">
+    <table class="edit">
+      <thead><tr><th style="width:30%">Compétence</th><th>Niveau</th><th>Synonymes (séparés par des virgules)</th><th>Retirer</th></tr></thead>
+      <tbody id="c_rows">
+      {{range $i, $s := .P.Skills}}
+        <tr>
+          <td><input type="text" name="c_nom_{{$i}}" value="{{$s.Name}}"></td>
+          <td><select name="c_niveau_{{$i}}" class="lvsel lv-{{$s.Level}}">
+            {{range $.Levels}}<option value="{{.}}" {{if eq . $s.Level}}selected{{end}}>{{lvl .}}</option>{{end}}
+          </select></td>
+          <td><input type="text" name="c_syn_{{$i}}" value="{{join $s.Synonyms ", "}}"></td>
+          <td style="text-align:center"><input type="checkbox" name="c_suppr_{{$i}}"></td>
+        </tr>
+      {{end}}
+      </tbody>
+    </table>
+    <template id="c_tpl">
+      <tr>
+        <td><input type="text" name="c_nom___N__" placeholder="ex. Kubernetes"><input type="hidden" name="c_new___N__" value="1"></td>
+        <td><select name="c_niveau___N__" class="lvsel lv-experience">
+          {{range $.Levels}}<option value="{{.}}" {{if eq . "experience"}}selected{{end}}>{{lvl .}}</option>{{end}}
+        </select></td>
+        <td><input type="text" name="c_syn___N__" placeholder="vide = synonymes courants ajoutés automatiquement"></td>
+        <td style="text-align:center"><input type="checkbox" name="c_suppr___N__"></td>
+      </tr>
+    </template>
+    <div class="row" style="margin-top:8px">
+      <button type="button" onclick="addRow('c')">+ Ajouter une compétence</button>
+    </div>
+  </div>
+</div>
+
+<div class="card row" style="position:sticky; bottom:0; margin-bottom:0">
+  <button class="primary">Enregistrer le profil</button>
+  <span class="muted small-text">Les offres de ce profil sont renotées à l'enregistrement.</span>
+</div>
+</form>
+
+<script>
+  function addRow(prefix) {
+    const count = document.getElementById(prefix + '_count');
+    const n = +count.value;
+    const html = document.getElementById(prefix + '_tpl').innerHTML.replaceAll('__N__', n);
+    document.getElementById(prefix + '_rows').insertAdjacentHTML('beforeend', html);
+    count.value = n + 1;
+    const rows = document.getElementById(prefix + '_rows');
+    rows.lastElementChild.querySelector('input[type=text]').focus();
+    update();
+  }
+  function update() {
+    const n = document.querySelectorAll('.rech:checked').length;
+    document.getElementById('cout').textContent =
+      n + ' recherche(s) par collecte ≈ ' + (n * 30) + ' requêtes JSearch / mois (forfait gratuit : 200)';
+    document.getElementById('cout').style.color = n * 30 > 200 ? 'var(--neg)' : '';
+  }
+  document.addEventListener('change', e => {
+    if (e.target.classList.contains('rech')) update();
+    if (e.target.classList.contains('lvsel')) e.target.className = 'lvsel lv-' + e.target.value;
+  });
+  update();
+</script>
+{{end}}
