@@ -221,7 +221,7 @@ func newRouter() http.Handler {
 	m.HandleFunc("GET /reglages", withProfile(pageSettings))
 	m.HandleFunc("POST /reglages", withProfile(actionSettingsSave))
 	m.HandleFunc("POST /reglages/test-notif", func(w http.ResponseWriter, r *http.Request) {
-		if err := toast("7,8/10 · Ingénieur Machine Learning (essai)", []string{"Entreprise exemple · Avignon", "CDI · 40k€ - 48k€"}, ""); err != nil {
+		if err := toast("7,8/10 · Ingénieur Machine Learning (essai)", []string{"Entreprise exemple · Lyon", "CDI · 40k€ - 48k€"}, ""); err != nil {
 			flash("La notification a échoué : " + err.Error())
 		} else {
 			flash("Notification d'essai envoyée.")
